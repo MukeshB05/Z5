@@ -1,0 +1,1417 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ZEE5 Live TV | Dreamly Network</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2BA8E0;
+            --primary-dark: #1380BD;
+            --bg: #EAF6FF;
+            --surface: #FFFFFF;
+            --glass: rgba(43, 168, 224, 0.07);
+            --border: rgba(19, 128, 189, 0.16);
+            --text-main: #0B2538;
+            --text-sec: #5C7A8C;
+            --logo-shadow: rgba(43, 168, 224, 0.35);
+            --card-shadow: 0 10px 26px rgba(43, 168, 224, 0.14);
+            --live-bg: rgba(255, 255, 255, 0.85);
+            --card-poster-bg: #F3FAFF;
+            --heart: #ff4d7e;
+            --gradient-gold: linear-gradient(90deg, #2BA8E0, #6FD0FF);
+            --good: #2ECC71;
+            --warn: #F2B705;
+            --bad: #FF4D4D;
+        }
+
+        body.light-mode {
+            --bg: #061826;
+            --surface: #0E2C40;
+            --text-main: #EAF6FF;
+            --text-sec: #8FB6CC;
+            --border: rgba(255, 255, 255, 0.1);
+            --glass: rgba(255, 255, 255, 0.05);
+            --logo-shadow: rgba(43, 168, 224, 0.4);
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            --live-bg: rgba(0,0,0,0.5);
+            --card-poster-bg: #0B2538;
+        }
+
+        * { scrollbar-width: none; -ms-overflow-style: none; }
+        *::-webkit-scrollbar { display: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+        }
+
+        body { background-color: var(--bg); color: var(--text-main); overflow-x: hidden; transition: background-color 0.3s ease, color 0.3s ease; }
+
+        /* ---------- Intro Splash ---------- */
+        #intro-splash {
+            position: fixed; inset: 0; background: var(--bg); z-index: 99999;
+            display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+        #intro-splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+        .intro-logo { display: flex; align-items: center; gap: 12px; font-size: 2.3rem; font-weight: 900; }
+        .intro-logo i { width: 40px; height: 40px; color: var(--primary); filter: drop-shadow(0 2px 10px var(--logo-shadow)); animation: tvPulse 1.1s ease-in-out infinite; }
+        .intro-logo span { background: var(--gradient-gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        @keyframes tvPulse { 0%,100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.15) rotate(-5deg); } }
+        .intro-bar { width: 160px; height: 4px; border-radius: 10px; background: var(--glass); overflow: hidden; }
+        .intro-bar-fill { height: 100%; width: 0%; background: var(--gradient-gold); border-radius: 10px; animation: introLoad 1.3s ease forwards; box-shadow: 0 0 14px var(--primary); }
+        @keyframes introLoad { from { width: 0%; } to { width: 100%; } }
+
+        header {
+            position: sticky; top: 0; z-index: 1000; background: var(--surface);
+            backdrop-filter: blur(25px); padding: 0 5%; display: flex;
+            justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border);
+            height: 70px;
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .brand { font-size: 1.6rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .brand i { color: var(--primary); filter: drop-shadow(0 2px 8px var(--logo-shadow)); transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+        .brand:hover i { transform: rotate(-10deg) scale(1.15); }
+        .brand span { 
+            background: var(--gradient-gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 6px var(--logo-shadow));
+        }
+
+        .hamburger { cursor: pointer; display: flex; align-items: center; padding: 8px; border-radius: 10px; transition: 0.25s; color: var(--text-main); }
+        .hamburger:hover { background: var(--glass); transform: rotate(90deg); }
+
+        .header-center-search {
+            flex: 0 1 450px; background: var(--glass); border: 1px solid var(--border); 
+            padding: 8px 18px; border-radius: 50px; display: flex; align-items: center; gap: 10px;
+            transition: 0.3s;
+        }
+        .header-center-search:focus-within { border-color: var(--primary); box-shadow: 0 0 24px rgba(43,168,224,0.18); }
+        .header-center-search input { background: transparent; border: none; color: var(--text-main); outline: none; width: 100%; font-size: 0.95rem; }
+
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .icon-btn { background: var(--glass); border: 1px solid var(--border); color: var(--text-main); padding: 10px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.25s; }
+        .icon-btn:hover { background: var(--gradient-gold); color: #fff; border-color: transparent; transform: translateY(-2px); box-shadow: 0 6px 18px rgba(43,168,224,0.35); }
+        .icon-btn:active { transform: translateY(0) scale(0.92); }
+        .search-icon-mobile { display: none; }
+        #theme-icon { transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+        .icon-btn:hover #theme-icon { transform: rotate(50deg); }
+
+        #search-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--surface); display: none; align-items: center; padding: 0 5%; z-index: 1100; gap: 15px; }
+        #search-overlay input { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 1.1rem; outline: none; }
+
+        @media (max-width: 768px) { .header-center-search { display: none; } .search-icon-mobile { display: flex; } }
+
+        #sidebar { position: fixed; top: 0; left: -320px; width: 320px; height: 100%; background: var(--surface); z-index: 5500; transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1); border-right: 1px solid var(--border); padding: 40px 25px; overflow-y: auto; }
+        #sidebar.open { left: 0; }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(11,37,56,0.5); z-index: 5400; display: none; backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.4s ease; }
+        .sidebar-overlay.show { opacity: 1; }
+        .about-box { background: var(--bg); padding: 22px; border-radius: 20px; border: 1px solid var(--border); margin-top: 20px; }
+        .about-text { font-size: 14px; line-height: 1.7; color: var(--text-sec); margin-bottom: 24px; }
+        .features { display: flex; flex-direction: column; gap: 14px; }
+        .feature-item { display: flex; align-items: center; gap: 14px; color: var(--text-main); font-size: 15px; font-weight: 500; transition: 0.25s; padding: 6px 8px; border-radius: 10px; }
+        .feature-item:hover { transform: translateX(6px); background: var(--glass); }
+        .feature-item i { width: 20px; height: 20px; color: var(--primary); flex-shrink: 0; }
+        .dev-tag { margin-top: 20px; font-weight: 800; font-size: 0.9rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        .sidebar-action-row { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+        .sidebar-action {
+            display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px;
+            background: var(--glass); border: 1px solid var(--border); cursor: pointer; font-weight: 700;
+            font-size: 0.9rem; color: var(--text-main); transition: 0.25s;
+        }
+        .sidebar-action:hover { border-color: var(--primary); background: rgba(43,168,224,0.12); transform: translateX(4px); }
+        .sidebar-action i { color: var(--primary); width: 19px; height: 19px; }
+        .sidebar-badge { margin-left: auto; background: var(--gradient-gold); color: #fff; font-size: 0.65rem; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
+
+        .cat-nav { position: sticky; top: 70px; z-index: 900; background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--border); display: none; }
+        .categories { display: flex; gap: 12px; overflow-x: auto; padding: 0 5%; }
+        .chip { padding: 10px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 50px; cursor: pointer; white-space: nowrap; font-size: 0.8rem; font-weight: 700; color: var(--text-sec); transition: 0.3s; display: flex; align-items: center; gap: 6px; }
+        .chip:hover { transform: translateY(-2px); color: var(--text-main); }
+        .chip.active { background: var(--gradient-gold); color: #fff; border: none; transform: translateY(-2px); box-shadow: 0 0 20px rgba(43,168,224,0.25); }
+        .chip i { width: 14px; height: 14px; }
+
+        .grid { display: grid; padding: 1rem 5% 40px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px; }
+        .row-label { padding: 0 5%; margin-top: 6px; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .row-label i { color: var(--primary); width: 19px; height: 19px; }
+
+        @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .card { 
+            background: var(--surface); border-radius: 16px; border: 1px solid var(--border); 
+            overflow: hidden; cursor: pointer; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), border 0.3s, box-shadow 0.3s; 
+            position: relative; box-shadow: var(--card-shadow);
+            animation: cardIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) backwards;
+        }
+        .card:hover { transform: translateY(-8px) scale(1.03); border: 2px solid var(--primary); box-shadow: 0 0 30px rgba(43, 168, 224, 0.22); }
+        .card:hover .poster-box img { transform: scale(1.06); }
+        .card .poster-box { width: 100%; aspect-ratio: 16/9; background: var(--card-poster-bg); padding: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .card img { max-width: 90%; max-height: 90%; object-fit: contain; pointer-events: none; border-radius: 4px; transition: transform 0.4s ease, opacity 0.3s ease; opacity: 0; }
+        .card img.loaded { opacity: 1; }
+        
+        .live-tag { 
+            position: absolute; top: 10px; left: 10px; background: #ff0033; 
+            padding: 3px 10px; border-radius: 50px; display: flex; align-items: center; gap: 5px; 
+            font-size: 0.55rem; font-weight: 800; color: #fff; text-transform: uppercase;
+            animation: blink 1.5s infinite; box-shadow: 0 0 20px rgba(255, 0, 51, 0.3);
+        }
+        .dot { width: 6px; height: 6px; background: #ff0033; border-radius: 50%; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .card-info { padding: 12px 14px; text-align: center; }
+        .card-info h3 { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+
+        .fav-btn {
+            position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%;
+            background: var(--live-bg); border: 1px solid var(--border); display: flex; align-items: center;
+            justify-content: center; backdrop-filter: blur(4px); cursor: pointer; z-index: 5;
+            transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .fav-btn:hover { transform: scale(1.18); }
+        .fav-btn i { width: 14px; height: 14px; color: var(--text-main); transition: 0.2s; }
+        .fav-btn.active i { color: var(--heart); fill: var(--heart); }
+        .fav-btn.pulse { animation: heartPulse 0.45s ease; }
+        @keyframes heartPulse { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+        /* ---------- Skeletons ---------- */
+        @keyframes shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
+        .skel-card { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+        .skel-card .poster-box { aspect-ratio: 16/9; background: linear-gradient(90deg, var(--glass) 25%, rgba(43,168,224,0.18) 50%, var(--glass) 75%); background-size: 300px 100%; animation: shimmer 1.4s infinite linear; }
+        .skel-card .skel-line { height: 13px; margin: 13px auto; width: 70%; border-radius: 6px; background: linear-gradient(90deg, var(--glass) 25%, rgba(43,168,224,0.18) 50%, var(--glass) 75%); background-size: 300px 100%; animation: shimmer 1.4s infinite linear; }
+
+        #player-overlay { position: fixed; inset: 0; background: #000; z-index: 5000; display: none; flex-direction: column; overflow-y: auto; opacity: 0; transition: opacity 0.35s ease; }
+        #player-overlay.visible { opacity: 1; }
+        .video-wrapper { width: 100%; height: 68vh; background: #000; position: relative; flex-shrink: 0; transition: height 0.3s ease; overflow: hidden; }
+        @media (max-width: 768px) { .video-wrapper { height: 40vh; } }
+        .video-wrapper.maximized { height: 100vh; }
+
+        #video-frame { width: 100%; height: 100%; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        video { width: 100%; height: 100%; background: #000; display: block; transform-origin: center center; transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease; }
+        video.fit-contain { object-fit: contain; }
+        video.fit-cover { object-fit: cover; }
+        video.fit-fill { object-fit: fill; }
+
+        .controls-wrapper { 
+            position: absolute; inset: 0; display: flex; flex-direction: column; 
+            justify-content: space-between; transition: opacity 0.4s; opacity: 0; 
+            background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.85) 100%);
+            z-index: 20;
+        }
+        .video-wrapper.show-controls .controls-wrapper { opacity: 1; }
+
+        /* ---------- Channel-logo loading state ---------- */
+        .logo-loader {
+            position: absolute; inset: 0; z-index: 16; background: #000;
+            display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        .logo-loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+        .logo-loader-art {
+            width: 110px; height: 110px; border-radius: 24px; background: var(--surface);
+            border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+            padding: 16px; position: relative; box-shadow: 0 0 0 0 rgba(43,168,224,0.4);
+            animation: logoBreathe 1.6s ease-in-out infinite;
+        }
+        @keyframes logoBreathe {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(43,168,224,0.4); transform: scale(1); }
+            50% { box-shadow: 0 0 0 16px rgba(43,168,224,0); transform: scale(1.04); }
+        }
+        .logo-loader-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .logo-loader-bar { width: 130px; height: 4px; border-radius: 10px; background: rgba(255,255,255,0.12); overflow: hidden; }
+        .logo-loader-bar-fill { height: 100%; width: 40%; background: var(--gradient-gold); border-radius: 10px; animation: logoBarSlide 1.1s ease-in-out infinite; }
+        @keyframes logoBarSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+        .logo-loader-txt { font-size: 0.8rem; font-weight: 700; color: #cfeeff; letter-spacing: 0.5px; }
+        .logo-loader-sub { font-size: 0.7rem; color: #6c93ab; }
+        .logo-loader-retry {
+            margin-top: 4px; padding: 8px 20px; border-radius: 50px; background: var(--gradient-gold);
+            color: #fff; font-weight: 700; font-size: 0.78rem; border: none; cursor: pointer; display: none;
+        }
+        .logo-loader.slow .logo-loader-retry { display: inline-block; }
+
+        .center-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: none; border: none; cursor: pointer; transition: 0.3s; z-index: 25; }
+        .center-btn:hover { transform: translate(-50%, -50%) scale(1.2); }
+        @keyframes ringPop { 0% { box-shadow: 0 0 0 0 rgba(43,168,224,0.5); } 100% { box-shadow: 0 0 0 22px rgba(43,168,224,0); } }
+        .center-btn.tapped::after { content:''; position:absolute; inset:-10px; border-radius:50%; animation: ringPop 0.6s ease; }
+
+        .p-header { padding: 20px; display: flex; align-items: center; gap: 15px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); }
+        .p-back-circle { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); transition: 0.25s; }
+        .p-back-circle:hover { background: var(--gradient-gold); transform: translateX(-3px); }
+        .p-red-pipe { width: 4px; height: 28px; background: var(--primary); border-radius: 2px; }
+        .p-name { font-weight: 800; font-size: 1.4rem; color: #fff; text-shadow: 0 2px 10px #000; }
+        @media (max-width: 768px) { .p-name { font-size: 0.95rem; } }
+        .p-health { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); flex-shrink: 0; }
+        .p-health.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+        .p-health.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+        .p-fav-btn { width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.25s; margin-left: auto; }
+        .p-fav-btn:hover { transform: scale(1.12); }
+        .p-fav-btn i { width: 17px; height: 17px; color: white; }
+        .p-fav-btn.active i { color: var(--heart); fill: var(--heart); }
+
+        .p-bottom { padding: 25px 30px 40px; background: linear-gradient(to top, rgba(0,0,0,1), transparent); }
+        
+        .progress-area { width: 100%; height: 6px; background: rgba(255,255,255,0.2); border-radius: 10px; margin-bottom: 20px; cursor: pointer; position: relative; transition: height 0.15s; }
+        .progress-area:hover { height: 9px; }
+        .progress-bar { height: 100%; background: var(--gradient-gold); width: 0%; border-radius: 10px; transition: width 0.1s linear; pointer-events: none; box-shadow: 0 0 10px rgba(43,168,224,0.7); }
+        
+        .p-controls-row { display: flex; justify-content: space-between; align-items: center; color: #fff; flex-wrap: wrap; gap: 10px; }
+        .p-live-indicator { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 0.9rem; color: white; margin-left: 10px; }
+        .p-controls-row i { transition: transform 0.2s; cursor: pointer; }
+        .p-controls-row i:hover { transform: scale(1.18); color: var(--primary); }
+        .p-controls-left, .p-controls-right { display: flex; align-items: center; gap: 15px; }
+
+        .vol-pop {
+            position: absolute; bottom: 100%; left: 0; margin-bottom: 10px; background: rgba(11,37,56,0.95);
+            border: 1px solid rgba(255,255,255,0.12); border-radius: 50px; padding: 10px 8px; display: none;
+            backdrop-filter: blur(16px);
+        }
+        .vol-pop.show { display: block; animation: menuPop 0.2s ease; }
+        .vol-pop input[type=range] { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 90px; accent-color: var(--primary); cursor: pointer; }
+        .vol-wrap { position: relative; display: flex; align-items: center; }
+
+        /* ---------- Settings Panel (system style) ---------- */
+        .settings-panel {
+            position: absolute; inset: 0; background: rgba(6, 18, 26, 0.97); z-index: 40; display: none;
+            flex-direction: column; backdrop-filter: blur(10px); color: #fff;
+        }
+        .settings-panel.show { display: flex; animation: panelIn 0.28s ease; }
+        @keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+        .settings-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+        .settings-head h3 { font-size: 1.1rem; font-weight: 800; }
+        .settings-close { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .settings-close:hover { background: var(--gradient-gold); transform: rotate(90deg); }
+        .settings-tabs { display: flex; gap: 8px; padding: 14px 22px 0; flex-shrink: 0; }
+        .settings-tab { padding: 9px 18px; border-radius: 50px; background: rgba(255,255,255,0.06); font-size: 0.78rem; font-weight: 700; cursor: pointer; color: #9bc3da; transition: 0.2s; }
+        .settings-tab.active { background: var(--gradient-gold); color: #fff; }
+        .settings-body { flex: 1; overflow-y: auto; padding: 10px 0 30px; }
+        .settings-section-title { padding: 16px 22px 10px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1.5px; color: #6c93ab; font-weight: 800; }
+        .settings-row {
+            display: flex; align-items: center; justify-content: space-between; padding: 13px 22px;
+            cursor: pointer; transition: 0.2s; gap: 16px;
+        }
+        .settings-row:hover { background: rgba(255,255,255,0.05); }
+        .settings-row .sr-label { font-size: 0.92rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .settings-row .sr-sub { font-size: 0.7rem; color: #6c93ab; font-weight: 400; margin-top: 2px; }
+        .settings-row .sr-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.2s; }
+        .settings-row.active .sr-check { background: var(--gradient-gold); border-color: transparent; }
+        .settings-row .sr-check i { width: 13px; height: 13px; opacity: 0; transition: 0.2s; }
+        .settings-row.active .sr-check i { opacity: 1; }
+        .settings-toggle {
+            width: 46px; height: 26px; border-radius: 20px; background: rgba(255,255,255,0.15); position: relative;
+            cursor: pointer; transition: 0.25s; flex-shrink: 0;
+        }
+        .settings-toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: 0.25s; }
+        .settings-toggle.on { background: var(--gradient-gold); }
+        .settings-toggle.on::after { transform: translateX(20px); }
+        .settings-note { padding: 12px 22px; font-size: 0.78rem; color: #6c93ab; line-height: 1.6; }
+
+        .player-content-scroll { flex-grow: 1; overflow-y: auto; background: var(--bg); padding: 30px 5%; }
+        .suggestion-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; color: var(--text-main); }
+        .sparkle-red { color: var(--primary); }
+
+        #loading-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 9000; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 20px; }
+        .loader-txt { font-weight: 800; font-size: 1.1rem; color: var(--primary); letter-spacing: 1px; }
+
+        .spinner { width: 45px; height: 45px; border: 4px solid rgba(43,168,224,0.15); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .current-quality {
+            font-size: 0.65rem;
+            color: #cfeeff;
+            background: rgba(255,255,255,0.1);
+            padding: 4px 12px;
+            border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.15);
+            margin-left: 10px;
+            font-weight: 600;
+        }
+        .current-quality.active {
+            border-color: var(--primary);
+            color: #6FD0FF;
+        }
+
+        .empty-state { text-align:center; padding:60px 20px; color: var(--text-sec); grid-column: 1/-1; }
+        .empty-state i { display:block; margin:0 auto 15px; }
+
+        /* ---------- Legend Panel ---------- */
+        #legend-overlay { position: fixed; inset: 0; background: rgba(11,37,56,0.6); backdrop-filter: blur(8px); z-index: 7000; display: none; align-items: flex-end; justify-content: center; }
+        @media (min-width: 769px) { #legend-overlay { align-items: center; } }
+        .legend-sheet {
+            background: var(--surface); width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto;
+            border-radius: 28px 28px 0 0; border: 1px solid var(--border); padding: 32px 28px 40px;
+            animation: legendUp 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        @media (min-width: 769px) { .legend-sheet { border-radius: 28px; max-height: 78vh; } }
+        @keyframes legendUp { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: translateY(0); } }
+        .legend-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+        .legend-head h2 { font-size: 1.4rem; font-weight: 900; background: var(--gradient-gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .legend-close { width: 36px; height: 36px; border-radius: 50%; background: var(--glass); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; color: var(--text-main); }
+        .legend-close:hover { background: var(--gradient-gold); color: #fff; transform: rotate(90deg); }
+        .legend-section { margin-bottom: 22px; }
+        .legend-section h4 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-sec); margin-bottom: 12px; font-weight: 800; }
+        .legend-row { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+        .legend-row:last-child { border-bottom: none; }
+        .legend-icon-demo { width: 38px; height: 38px; border-radius: 12px; background: var(--glass); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border); }
+        .legend-icon-demo i { width: 18px; height: 18px; color: var(--primary); }
+        .legend-row .ld-title { font-weight: 700; font-size: 0.9rem; color: var(--text-main); }
+        .legend-row .ld-desc { font-size: 0.78rem; color: var(--text-sec); margin-top: 2px; }
+        .legend-row .kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; margin-left: auto; color: var(--text-main); }
+
+        /* ---------- Toasts ---------- */
+        #toast-stack { position: fixed; bottom: 24px; right: 24px; z-index: 9500; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+        @media (max-width: 768px) { #toast-stack { right: 16px; left: 16px; align-items: center; } }
+        .toast {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 14px 20px; display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 700;
+            box-shadow: 0 12px 30px rgba(43,168,224,0.18); animation: toastIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+            max-width: 320px; color: var(--text-main);
+        }
+        .toast.out { animation: toastOut 0.3s ease forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+        .toast i { width: 18px; height: 18px; color: var(--primary); flex-shrink: 0; }
+        .toast.heart i { color: var(--heart); }
+
+        @keyframes menuPop { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        @media (max-width: 768px) {
+            .settings-tabs { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body id="body-main">
+
+    <!-- Intro Splash -->
+    <div id="intro-splash">
+        <div class="intro-logo"><i data-lucide="tv"></i><span>ZEE5 Live</span></div>
+        <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+    </div>
+
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loader-txt">Loading ZEE5 Channels...</div>
+    </div>
+
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar(false)"></div>
+
+    <div id="sidebar">
+        <div class="brand">
+            <i data-lucide="tv"></i>
+            <span>ZEE5 Live</span>
+        </div>
+        <div class="sidebar-action-row">
+            <div class="sidebar-action" onclick="openLegend()"><i data-lucide="book-open"></i><span>Legend &amp; Guide</span></div>
+            <div class="sidebar-action" onclick="jumpToFavorites()"><i data-lucide="heart"></i><span>My Favorites</span><span class="sidebar-badge" id="fav-count-badge">0</span></div>
+            <div class="sidebar-action" onclick="jumpToRecent()"><i data-lucide="history"></i><span>Recently Watched</span></div>
+        </div>
+        <div class="about-box">
+            <h2>Stream ZEE5 Live</h2>
+            <p class="about-text">
+                Watch your favorite ZEE5 live channels in high quality. 
+                Optimized for seamless streaming on mobile and desktop.
+            </p>
+            <div class="features">
+                <div class="feature-item">
+                    <i data-lucide="play-circle"></i>
+                    <span>HLS Streaming</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="layers"></i>
+                    <span>Category Filter</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="settings"></i>
+                    <span>Quality &amp; Aspect Ratio</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="maximize"></i>
+                    <span>Maximize &amp; Zoom Fit</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="activity"></i>
+                    <span>Stream Health Indicator</span>
+                </div>
+            </div>
+            <div class="dev-tag">
+                <i data-lucide="badge-check"></i>
+                <span>ZEE5 Live Player</span>
+            </div>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-left">
+            <div class="hamburger" onclick="toggleSidebar(true)"><i data-lucide="menu"></i></div>
+            <div class="brand" onclick="location.reload()"><i data-lucide="tv"></i><span>ZEE5 Live</span></div>
+        </div>
+        <div class="header-center-search">
+            <i data-lucide="search" size="18" color="var(--text-sec)"></i>
+            <input type="text" id="laptop-search" placeholder="Search ZEE5 channels..." oninput="handleSearch(this)">
+        </div>
+        <div class="header-right">
+            <div class="icon-btn search-icon-mobile" onclick="toggleMobileSearch(true)"><i data-lucide="search" size="20"></i></div>
+            <div class="icon-btn" onclick="openLegend()" title="Legend & Guide"><i data-lucide="book-open" size="20"></i></div>
+            <div class="icon-btn" onclick="toggleTheme()"><i data-lucide="moon" id="theme-icon" size="20"></i></div>
+        </div>
+        <div id="search-overlay">
+            <i data-lucide="search" size="20"></i>
+            <input type="text" id="mobile-search-input" placeholder="Search..." oninput="handleSearch(this)">
+            <i data-lucide="x" size="24" style="cursor:pointer" onclick="toggleMobileSearch(false)"></i>
+        </div>
+    </header>
+
+    <div class="cat-nav" id="cat-nav-bar">
+        <div id="categories" class="categories"></div>
+    </div>
+
+    <div id="recent-row-wrap" style="display:none;">
+        <div class="row-label"><i data-lucide="history"></i> Recently Watched</div>
+        <div id="recent-grid" class="grid" style="padding-top:1rem; padding-bottom: 0;"></div>
+    </div>
+    
+    <div id="channel-grid" class="grid"></div>
+
+    <div id="player-overlay">
+        <div class="video-wrapper" id="v-wrap">
+            <div id="video-loader" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#000; z-index:15;">
+                <div class="spinner"></div>
+            </div>
+
+            <!-- Channel logo loading state -->
+            <div class="logo-loader" id="logo-loader">
+                <div class="logo-loader-art"><img id="logo-loader-img" src="" alt=""></div>
+                <div class="logo-loader-bar"><div class="logo-loader-bar-fill"></div></div>
+                <div class="logo-loader-txt" id="logo-loader-txt">Connecting to channel...</div>
+                <div class="logo-loader-sub" id="logo-loader-sub"></div>
+                <button class="logo-loader-retry" id="logo-loader-retry" onclick="retryCurrentStream()">Retry</button>
+            </div>
+            
+            <div id="video-frame">
+                <video id="video" class="fit-contain" playsinline=""></video>
+            </div>
+
+            <div class="controls-wrapper" id="video-controls">
+                <div class="p-header">
+                    <div class="p-back-circle" onclick="closePlayer()"><i data-lucide="arrow-left" color="white" size="24"></i></div>
+                    <div class="p-red-pipe"></div>
+                    <div class="p-name" id="p-name-txt">Loading Stream...</div>
+                    <div class="p-health" id="p-health" title="Stream health"></div>
+                    <span class="current-quality" id="current-quality-badge">Auto</span>
+                    <div class="p-fav-btn" id="p-fav-btn" onclick="toggleFavoriteCurrent()"><i data-lucide="heart"></i></div>
+                </div>
+                <div class="center-btn" id="center-btn" onclick="togglePlay()"><i data-lucide="play" id="center-play-icon" color="white" size="45"></i></div>
+                <div class="p-bottom">
+                    <div class="progress-area" id="p-container"><div class="progress-bar" id="p-bar"></div></div>
+                    <div class="p-controls-row">
+                        <div class="p-controls-left">
+                            <i data-lucide="play" id="play-btn" style="cursor:pointer" onclick="togglePlay()"></i>
+                            <div class="vol-wrap">
+                                <i data-lucide="volume-2" id="mute-btn" style="cursor:pointer" onclick="toggleMute()" oncontextmenu="event.preventDefault(); toggleVolPop();" ondblclick="toggleVolPop()"></i>
+                                <div class="vol-pop" id="vol-pop">
+                                    <input type="range" id="vol-slider" min="0" max="100" value="100" oninput="setVolume(this.value)">
+                                </div>
+                            </div>
+                            <div class="p-live-indicator"><div class="dot"></div> LIVE</div>
+                            <span id="time-display" style="font-size: 0.7rem; font-weight:700; margin-left:8px;">00:00 / 00:00</span>
+                        </div>
+                        <div class="p-controls-right">
+                            <i data-lucide="refresh-cw" style="cursor:pointer" onclick="retryCurrentStream()" title="Reload stream"></i>
+                            <i data-lucide="picture-in-picture-2" style="cursor:pointer" onclick="togglePiP()" title="Picture in picture"></i>
+                            <i data-lucide="settings" style="cursor:pointer" onclick="openSettingsPanel('quality')" title="Settings"></i>
+                            <i data-lucide="maximize" id="maximize-icon" style="cursor:pointer" onclick="toggleMaximize()" title="Maximize player"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System-style Settings Panel: Quality / Aspect Ratio / Display -->
+                <div class="settings-panel" id="settings-panel">
+                    <div class="settings-head">
+                        <h3>Settings</h3>
+                        <div class="settings-close" onclick="closeSettingsPanel()"><i data-lucide="x"></i></div>
+                    </div>
+                    <div class="settings-tabs">
+                        <div class="settings-tab" data-tab="quality" onclick="switchSettingsTab('quality')">Quality</div>
+                        <div class="settings-tab" data-tab="aspect" onclick="switchSettingsTab('aspect')">Aspect Ratio</div>
+                        <div class="settings-tab" data-tab="display" onclick="switchSettingsTab('display')">Display</div>
+                    </div>
+                    <div class="settings-body" id="settings-body"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="player-content-scroll">
+            <h2 class="suggestion-title" id="s-title"></h2>
+            <div id="suggestion-grid" class="grid" style="padding: 0;"></div>
+        </div>
+    </div>
+
+    <!-- Legend / Guide Panel -->
+    <div id="legend-overlay" onclick="if(event.target===this) closeLegend()">
+        <div class="legend-sheet">
+            <div class="legend-head">
+                <h2>Legend &amp; Guide</h2>
+                <div class="legend-close" onclick="closeLegend()"><i data-lucide="x"></i></div>
+            </div>
+
+            <div class="legend-section">
+                <h4>Browsing</h4>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><div class="dot" style="position:static;"></div></div>
+                    <div><div class="ld-title">Live badge</div><div class="ld-desc">This channel is streaming live right now.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="heart"></i></div>
+                    <div><div class="ld-title">Favorite</div><div class="ld-desc">Tap the heart on any card to save it to My Favorites.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="layout-grid"></i></div>
+                    <div><div class="ld-title">Category chips</div><div class="ld-desc">Filter channels by group. Tap a chip to switch.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="search"></i></div>
+                    <div><div class="ld-title">Search</div><div class="ld-desc">Find a channel instantly by name as you type.</div></div>
+                </div>
+            </div>
+
+            <div class="legend-section">
+                <h4>Player controls</h4>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="play"></i></div>
+                    <div><div class="ld-title">Play / Pause</div><div class="ld-desc">Tap the video or the play icon to toggle playback.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="volume-2"></i></div>
+                    <div><div class="ld-title">Mute / Volume</div><div class="ld-desc">Tap to mute. Double-click (or right-click) for a volume slider.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="activity"></i></div>
+                    <div><div class="ld-title">Stream health dot</div><div class="ld-desc">Green = stable, yellow = buffering, red = struggling to load.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="refresh-cw"></i></div>
+                    <div><div class="ld-title">Reload stream</div><div class="ld-desc">Restarts a channel that's stuck or slow to load.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="settings"></i></div>
+                    <div><div class="ld-title">Settings</div><div class="ld-desc">Opens Quality, Aspect Ratio, and Display options.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="picture-in-picture-2"></i></div>
+                    <div><div class="ld-title">Picture-in-picture</div><div class="ld-desc">Pop the video out so you can browse while watching.</div></div>
+                </div>
+                <div class="legend-row">
+                    <div class="legend-icon-demo"><i data-lucide="maximize"></i></div>
+                    <div><div class="ld-title">Maximize</div><div class="ld-desc">Expand the player to fill your screen.</div></div>
+                </div>
+            </div>
+
+            <div class="legend-section">
+                <h4>Keyboard shortcuts</h4>
+                <div class="legend-row"><div><div class="ld-title">Play / Pause</div></div><span class="kbd">Space</span></div>
+                <div class="legend-row"><div><div class="ld-title">Maximize / Fullscreen</div></div><span class="kbd">F</span></div>
+                <div class="legend-row"><div><div class="ld-title">Settings</div></div><span class="kbd">S</span></div>
+                <div class="legend-row"><div><div class="ld-title">Reload stream</div></div><span class="kbd">R</span></div>
+                <div class="legend-row"><div><div class="ld-title">Close player</div></div><span class="kbd">Esc</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-stack"></div>
+
+    <script>
+        // ---------- Intro splash ----------
+        window.addEventListener('load', function() {
+            setTimeout(() => { document.getElementById('intro-splash').classList.add('hide'); }, 850);
+        });
+
+        // Only ZEE5 Live Playlist
+        const ZEE5_API = 'https://servertvhub.site/zee5/playlist.php';
+        
+        let hls = null, allChannels = [];
+        let currentQuality = -1; // -1 = Auto
+        let currentAspect = 'best-fit';
+        let currentFitMode = 'contain';
+        let favorites = {};
+        let recentlyWatched = [];
+        let currentPlaying = null;
+        let logoLoaderTimer = null;
+        let slowLoadTimer = null;
+        let activeSettingsTab = 'quality';
+        let displayUnderNotch = true;
+        let healthCheckTimer = null;
+        let lastTimeUpdateAt = 0;
+        let loadAttemptStartedAt = 0;
+        
+        const video = document.getElementById('video');
+        const vWrap = document.getElementById('v-wrap');
+
+        lucide.createIcons();
+
+        // ---------- Toasts ----------
+        function showToast(message, icon = 'check-circle', isHeart = false) {
+            const stack = document.getElementById('toast-stack');
+            const el = document.createElement('div');
+            el.className = 'toast' + (isHeart ? ' heart' : '');
+            el.innerHTML = `<i data-lucide="${icon}"></i><span>${message}</span>`;
+            stack.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.classList.add('out');
+                setTimeout(() => el.remove(), 320);
+            }, 2200);
+        }
+
+        function escapeStr(s) { return (s || '').replace(/'/g, "\\'"); }
+
+        function toggleSidebar(s) { 
+            document.getElementById('sidebar').classList.toggle('open', s); 
+            const ov = document.getElementById('overlay');
+            ov.style.display = s ? 'block' : 'none';
+            requestAnimationFrame(() => ov.classList.toggle('show', s));
+        }
+        
+        function toggleMobileSearch(s) { 
+            document.getElementById('search-overlay').style.display = s ? 'flex' : 'none'; 
+            if(s) document.getElementById('mobile-search-input').focus(); 
+        }
+
+        function showControls() { 
+            vWrap.classList.add('show-controls'); 
+            clearTimeout(window.controlTimer); 
+            window.controlTimer = setTimeout(() => { 
+                if (!video.paused) vWrap.classList.remove('show-controls'); 
+            }, 3000); 
+        }
+        if(vWrap) {
+            vWrap.addEventListener('mousemove', showControls);
+            vWrap.addEventListener('touchstart', showControls);
+        }
+
+        // ---------- Legend Panel ----------
+        function openLegend() {
+            toggleSidebar(false);
+            document.getElementById('legend-overlay').style.display = 'flex';
+            lucide.createIcons();
+        }
+        function closeLegend() { document.getElementById('legend-overlay').style.display = 'none'; }
+
+        // ---------- Favorites ----------
+        function toggleFavorite(name, url, group, logo, btnEl) {
+            if (favorites[name]) {
+                delete favorites[name];
+                if (btnEl) btnEl.classList.remove('active');
+                showToast('Removed from Favorites', 'heart-off');
+            } else {
+                favorites[name] = { name, url, group, logo };
+                if (btnEl) { btnEl.classList.add('active'); btnEl.classList.add('pulse'); setTimeout(()=>btnEl.classList.remove('pulse'), 460); }
+                showToast('Added to Favorites', 'heart', true);
+            }
+            updateFavCountBadge();
+            syncPlayerFavButton();
+        }
+
+        function toggleFavoriteCurrent() {
+            if (!currentPlaying) return;
+            const { name, url, group, logo } = currentPlaying;
+            toggleFavorite(name, url, group, logo, null);
+            syncPlayerFavButton();
+        }
+
+        function syncPlayerFavButton() {
+            const btn = document.getElementById('p-fav-btn');
+            if (currentPlaying) btn.classList.toggle('active', !!favorites[currentPlaying.name]);
+        }
+
+        function updateFavCountBadge() {
+            document.getElementById('fav-count-badge').innerText = Object.keys(favorites).length;
+        }
+
+        function jumpToFavorites() {
+            toggleSidebar(false);
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            const favChip = Array.from(document.querySelectorAll('.chip')).find(c => c.innerText.trim() === 'Favorites');
+            if (favChip) favChip.classList.add('active');
+            document.getElementById('cat-nav-bar').style.display = 'block';
+            renderGrid(Object.values(favorites), 'channel-grid');
+            document.getElementById('channel-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function jumpToRecent() {
+            toggleSidebar(false);
+            const el = document.getElementById('recent-row-wrap');
+            if (el.style.display !== 'none') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---------- Recently watched ----------
+        function pushRecent(ch) {
+            recentlyWatched = recentlyWatched.filter(c => c.name !== ch.name);
+            recentlyWatched.unshift(ch);
+            recentlyWatched = recentlyWatched.slice(0, 12);
+            renderRecentRow();
+        }
+
+        function renderRecentRow() {
+            const wrap = document.getElementById('recent-row-wrap');
+            if (!recentlyWatched.length) { wrap.style.display = 'none'; return; }
+            wrap.style.display = 'block';
+            renderGrid(recentlyWatched, 'recent-grid', true);
+        }
+
+        // ---------- Skeleton loading ----------
+        function renderSkeletons(target, count = 12) {
+            const grid = document.getElementById(target);
+            grid.innerHTML = Array.from({length: count}).map(() => `
+                <div class="skel-card"><div class="poster-box"></div><div class="skel-line"></div></div>
+            `).join('');
+        }
+
+        // Load ZEE5 channels on startup
+        window.onload = () => {
+            renderSkeletons('channel-grid', 12);
+            document.getElementById('loading-overlay').style.display = 'flex';
+            loadZEE5Channels();
+        };
+
+        async function loadZEE5Channels() {
+            try {
+                const response = await fetch(ZEE5_API);
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                
+                let channels = [];
+                if (Array.isArray(data)) {
+                    channels = data.filter(item => item && (item.title || item.name)).map(item => ({
+                        name: item.title || item.name || 'ZEE5 Channel',
+                        group: item.group || 'ZEE5',
+                        logo: item.image_url || item.logo || 'https://img.icons8.com/fluency/96/monitor.png',
+                        url: item.video_token || item.link || item.url || '#'
+                    }));
+                }
+                
+                if (channels.length === 0) {
+                    document.getElementById('channel-grid').innerHTML = `
+                        <div class="empty-state">
+                            <i data-lucide="alert-circle" size="48" style="color: var(--primary);"></i>
+                            <h3 style="color: var(--text-main);">No channels available</h3>
+                            <p>Please try again later.</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    document.getElementById('loading-overlay').style.display = 'none';
+                    return;
+                }
+                
+                allChannels = channels;
+                document.getElementById('cat-nav-bar').style.display = 'block';
+                renderCategories();
+                renderGrid(allChannels, 'channel-grid');
+                updateFavCountBadge();
+                document.getElementById('loading-overlay').style.display = 'none';
+                
+            } catch (e) { 
+                console.error("Error loading ZEE5 channels:", e);
+                document.getElementById('channel-grid').innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="alert-circle" size="48" style="color: #ff0033;"></i>
+                        <h3 style="color: var(--text-main);">Failed to load channels</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background: var(--gradient-gold); border: none; border-radius: 50px; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;">Retry</button>
+                    </div>
+                `;
+                lucide.createIcons();
+                document.getElementById('loading-overlay').style.display = 'none';
+            }
+        }
+
+        function cardHTML(ch, idx = 0) {
+            const isFav = !!favorites[ch.name];
+            const delay = Math.min(idx * 0.04, 0.5);
+            return `
+                <div class="card" style="animation-delay:${delay}s" onclick="playStream('${escapeStr(ch.url)}', '${escapeStr(ch.name)}', '${escapeStr(ch.group)}', '${escapeStr(ch.logo)}')">
+                    <div class="live-tag">● LIVE</div>
+                    <div class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${escapeStr(ch.name)}', '${escapeStr(ch.url)}', '${escapeStr(ch.group)}', '${escapeStr(ch.logo)}', this)">
+                        <i data-lucide="heart"></i>
+                    </div>
+                    <div class="poster-box"><img src="${ch.logo}" loading="lazy" decoding="async" onload="this.classList.add('loaded')" onerror="this.onerror=null; this.src='https://img.icons8.com/fluency/96/monitor.png'; this.classList.add('loaded');"></div>
+                    <div class="card-info"><h3>${ch.name.substring(0, 40)}</h3></div>
+                </div>
+            `;
+        }
+
+        function renderGrid(list, target, isMini = false) {
+            const grid = document.getElementById(target);
+            if(!grid) return;
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="empty-state"><i data-lucide="inbox" size="40"></i><h3 style="color:var(--text-main);">Nothing here yet</h3><p>No channels found</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+            grid.innerHTML = list.slice(0, isMini ? 12 : 400).map((ch, i) => cardHTML(ch, i)).join('');
+            lucide.createIcons();
+        }
+
+        function renderCategories() {
+            const cats = ['All', 'Favorites', ...new Set(allChannels.map(c => c.group))];
+            
+            let html = cats.map(cat => {
+                const icon = cat === 'Favorites' ? '<i data-lucide="heart"></i>' : '';
+                return `<div class="chip ${cat === 'All' ? 'active' : ''}" onclick="filterCat(this, '${escapeStr(cat)}')">${icon}${cat.substring(0,20)}</div>`;
+            }).join('');
+            
+            document.getElementById('categories').innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function filterCat(el, cat) {
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            if (cat === 'All') renderGrid(allChannels, 'channel-grid');
+            else if (cat === 'Favorites') renderGrid(Object.values(favorites), 'channel-grid');
+            else renderGrid(allChannels.filter(c => c.group === cat), 'channel-grid');
+        }
+
+        // ========== SETTINGS PANEL (Quality / Aspect Ratio / Display) ==========
+
+        const ASPECT_PRESETS = [
+            { id: 'best-fit',   label: 'Best fit',   sub: 'Automatically matches the source',  fit: 'contain', ratio: null },
+            { id: 'fit-screen', label: 'Fit screen',  sub: 'Shows the whole picture, may show bars', fit: 'contain', ratio: null },
+            { id: 'fill',       label: 'Fill',        sub: 'Crops edges to fill the screen',    fit: 'cover',   ratio: null },
+            { id: '16-9',       label: '16:9',         sub: 'Standard widescreen',                fit: 'ratio',   ratio: 16/9 },
+            { id: '4-3',        label: '4:3',          sub: 'Classic TV',                         fit: 'ratio',   ratio: 4/3 },
+            { id: '16-10',      label: '16:10',        sub: '',                                   fit: 'ratio',   ratio: 16/10 },
+            { id: '2-1',        label: '2:1',          sub: '',                                   fit: 'ratio',   ratio: 2/1 },
+            { id: '2.21-1',     label: '2.21:1',       sub: '',                                   fit: 'ratio',   ratio: 2.21 },
+            { id: '2.35-1',     label: '2.35:1',       sub: 'Cinematic widescreen',               fit: 'ratio',   ratio: 2.35 },
+            { id: '2.39-1',     label: '2.39:1',       sub: 'Cinematic widescreen',               fit: 'ratio',   ratio: 2.39 },
+            { id: '5-4',        label: '5:4',          sub: '',                                   fit: 'ratio',   ratio: 5/4 },
+            { id: 'centre',     label: 'Centre',       sub: 'No scaling, centered at native size', fit: 'centre',  ratio: null },
+        ];
+
+        function openSettingsPanel(tab) {
+            document.getElementById('settings-panel').classList.add('show');
+            switchSettingsTab(tab || activeSettingsTab);
+        }
+        function closeSettingsPanel() {
+            document.getElementById('settings-panel').classList.remove('show');
+        }
+        function switchSettingsTab(tab) {
+            activeSettingsTab = tab;
+            document.querySelectorAll('.settings-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+            const body = document.getElementById('settings-body');
+            if (tab === 'quality') body.innerHTML = buildQualityTab();
+            else if (tab === 'aspect') body.innerHTML = buildAspectTab();
+            else body.innerHTML = buildDisplayTab();
+            lucide.createIcons();
+        }
+
+        function resLabel(height) {
+            if (!height) return 'Unknown';
+            if (height >= 1080) return '1080p';
+            if (height >= 720) return '720p';
+            if (height >= 480) return '480p';
+            if (height >= 360) return '360p';
+            return height + 'p';
+        }
+        function resTag(height) {
+            if (!height) return '';
+            if (height >= 1080) return 'FHD';
+            if (height >= 720) return 'HD';
+            if (height >= 480) return 'SD';
+            return 'Low';
+        }
+
+        function buildQualityTab() {
+            const currentLevel = hls ? hls.currentLevel : -1;
+            let html = `<div class="settings-section-title">Stream Quality</div>`;
+            html += settingsRow(-1 === currentLevel, 'Auto', 'Adjusts automatically to your connection', `setQuality(-1)`);
+
+            if (hls && hls.levels && hls.levels.length > 0) {
+                const sorted = hls.levels.map((l, i) => ({ ...l, index: i })).sort((a, b) => (b.height || b.bitrate || 0) - (a.height || a.bitrate || 0));
+                sorted.forEach(l => {
+                    const active = currentLevel === l.index;
+                    html += settingsRow(active, resLabel(l.height), l.height ? resTag(l.height) : '', `setQuality(${l.index})`);
+                });
+            } else if (!hls) {
+                html += `<div class="settings-note">Native playback — quality is controlled by your browser/device.</div>`;
+            } else {
+                html += `<div class="settings-note">This stream only provides one quality level right now.</div>`;
+            }
+            return html;
+        }
+
+        function buildAspectTab() {
+            let html = `<div class="settings-section-title">Aspect ratio</div>`;
+            ASPECT_PRESETS.forEach(p => {
+                html += settingsRow(currentAspect === p.id, p.label, p.sub, `setAspectPreset('${p.id}')`);
+            });
+            return html;
+        }
+
+        function buildDisplayTab() {
+            let html = `<div class="settings-section-title">Notch</div>`;
+            html += `
+                <div class="settings-row" onclick="toggleNotchDisplay()">
+                    <span class="sr-label">Display video under notch</span>
+                    <div class="settings-toggle ${displayUnderNotch ? 'on' : ''}" id="notch-toggle"></div>
+                </div>`;
+            html += `<div class="settings-section-title">Playback</div>`;
+            html += `
+                <div class="settings-row" onclick="retryCurrentStream()">
+                    <span class="sr-label"><i data-lucide="refresh-cw" size="16"></i> Reload current stream</span>
+                </div>`;
+            return html;
+        }
+
+        function settingsRow(active, label, sub, onclick) {
+            return `
+                <div class="settings-row ${active ? 'active' : ''}" onclick="${onclick}">
+                    <div>
+                        <div class="sr-label">${label}</div>
+                        ${sub ? `<div class="sr-sub">${sub}</div>` : ''}
+                    </div>
+                    <div class="sr-check"><i data-lucide="check" size="13"></i></div>
+                </div>`;
+        }
+
+        function toggleNotchDisplay() {
+            displayUnderNotch = !displayUnderNotch;
+            document.getElementById('notch-toggle').classList.toggle('on', displayUnderNotch);
+        }
+
+        function updateQualityBadge(level) {
+            const badge = document.getElementById('current-quality-badge');
+            if (level === -1 || !hls || !hls.levels || !hls.levels[level]) {
+                badge.textContent = 'Auto';
+                badge.className = 'current-quality';
+            } else {
+                badge.textContent = resLabel(hls.levels[level].height);
+                badge.className = 'current-quality active';
+            }
+        }
+
+        function setQuality(level) {
+            currentQuality = level;
+            if (hls) {
+                try { hls.currentLevel = level; } catch (e) { console.error('Quality selection error:', e); }
+            }
+            updateQualityBadge(level);
+            switchSettingsTab('quality');
+        }
+
+        // ---------- Aspect ratio application ----------
+        function setAspectPreset(id) {
+            currentAspect = id;
+            const preset = ASPECT_PRESETS.find(p => p.id === id);
+            applyAspect(preset);
+            switchSettingsTab('aspect');
+            showToast(preset.label + ' applied', 'scan');
+        }
+
+        function applyAspect(preset) {
+            video.style.transform = '';
+            video.style.width = '100%';
+            video.style.height = '100%';
+            video.classList.remove('fit-contain', 'fit-cover', 'fit-fill');
+
+            if (preset.fit === 'contain') {
+                video.classList.add('fit-contain');
+            } else if (preset.fit === 'cover') {
+                video.classList.add('fit-cover');
+            } else if (preset.fit === 'centre') {
+                video.classList.add('fit-contain');
+                video.style.width = 'auto';
+                video.style.height = 'auto';
+                video.style.maxWidth = '100%';
+                video.style.maxHeight = '100%';
+            } else if (preset.fit === 'ratio' && preset.ratio) {
+                // Force a specific aspect ratio box inside the frame, letterboxed as needed
+                video.classList.add('fit-contain');
+                const frame = document.getElementById('video-frame');
+                const fw = frame.clientWidth, fh = frame.clientHeight;
+                const frameRatio = fw / fh;
+                if (preset.ratio > frameRatio) {
+                    video.style.width = '100%';
+                    video.style.height = (fw / preset.ratio) + 'px';
+                } else {
+                    video.style.height = '100%';
+                    video.style.width = (fh * preset.ratio) + 'px';
+                }
+            }
+        }
+
+        // ========== MAXIMIZE ==========
+
+        function supportsRealFullscreen() {
+            return !!(vWrap.requestFullscreen || vWrap.webkitRequestFullscreen || vWrap.msRequestFullscreen);
+        }
+        function isCurrentlyFullscreen() {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) || vWrap.classList.contains('maximized');
+        }
+        function toggleMaximize() {
+            if (isCurrentlyFullscreen()) {
+                if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+                    if (exit) exit.call(document);
+                }
+                vWrap.classList.remove('maximized');
+            } else {
+                if (supportsRealFullscreen()) {
+                    const req = vWrap.requestFullscreen || vWrap.webkitRequestFullscreen || vWrap.msRequestFullscreen;
+                    req.call(vWrap).catch(() => { vWrap.classList.add('maximized'); });
+                } else {
+                    vWrap.classList.add('maximized');
+                }
+            }
+        }
+        function syncMaximizeIcon() {
+            const icon = document.getElementById('maximize-icon');
+            const fs = isCurrentlyFullscreen();
+            icon.setAttribute('data-lucide', fs ? 'minimize' : 'maximize');
+            lucide.createIcons();
+            // Re-apply ratio-based aspect presets since the frame size changed
+            const preset = ASPECT_PRESETS.find(p => p.id === currentAspect);
+            if (preset) setTimeout(() => applyAspect(preset), 350);
+        }
+        document.addEventListener('fullscreenchange', syncMaximizeIcon);
+        document.addEventListener('webkitfullscreenchange', syncMaximizeIcon);
+        document.addEventListener('msfullscreenchange', syncMaximizeIcon);
+        window.addEventListener('resize', () => {
+            const preset = ASPECT_PRESETS.find(p => p.id === currentAspect);
+            if (preset && preset.fit === 'ratio') applyAspect(preset);
+        });
+
+        vWrap.addEventListener('dblclick', () => { toggleMaximize(); });
+
+        // ========== VOLUME POPUP ==========
+        function toggleVolPop() {
+            document.getElementById('vol-pop').classList.toggle('show');
+        }
+        function setVolume(val) {
+            video.volume = val / 100;
+            video.muted = (val == 0);
+            const muteBtn = document.getElementById('mute-btn');
+            muteBtn.setAttribute('data-lucide', val == 0 ? 'volume-x' : (val < 50 ? 'volume-1' : 'volume-2'));
+            lucide.createIcons();
+        }
+        document.addEventListener('click', (e) => {
+            const wrap = document.querySelector('.vol-wrap');
+            if (wrap && !wrap.contains(e.target)) document.getElementById('vol-pop').classList.remove('show');
+        });
+
+        // ========== CHANNEL-LOGO LOADING STATE + SLOW-LOAD HANDLING ==========
+        // Real fix for "loading so slow": the old version showed one generic
+        // message and only gave up after 15s with no way to retry. This now
+        // surfaces progress, flags slow loads early (5s) with a visible Retry
+        // button instead of waiting in silence, and a hard 12s failover to
+        // native playback so a bad manifest never just hangs forever.
+
+        function showLogoLoader(logo, name) {
+            const loader = document.getElementById('logo-loader');
+            const img = document.getElementById('logo-loader-img');
+            const txt = document.getElementById('logo-loader-txt');
+            const sub = document.getElementById('logo-loader-sub');
+            loader.classList.remove('slow');
+            img.src = logo || 'https://img.icons8.com/fluency/96/monitor.png';
+            img.onerror = () => { img.src = 'https://img.icons8.com/fluency/96/monitor.png'; };
+            txt.innerText = 'Connecting to ' + (name || 'channel') + '...';
+            sub.innerText = 'Fetching stream manifest';
+            loader.classList.remove('hide');
+            loadAttemptStartedAt = Date.now();
+
+            clearTimeout(logoLoaderTimer);
+            clearTimeout(slowLoadTimer);
+
+            slowLoadTimer = setTimeout(() => {
+                sub.innerText = 'This is taking longer than usual...';
+                loader.classList.add('slow');
+            }, 5000);
+
+            logoLoaderTimer = setTimeout(() => { hideLogoLoader(); }, 15000);
+        }
+
+        function hideLogoLoader() {
+            clearTimeout(logoLoaderTimer);
+            clearTimeout(slowLoadTimer);
+            document.getElementById('logo-loader').classList.add('hide');
+        }
+
+        function retryCurrentStream() {
+            if (!currentPlaying) return;
+            showToast('Reloading stream...', 'refresh-cw');
+            playStream(currentPlaying.url, currentPlaying.name, currentPlaying.group, currentPlaying.logo);
+        }
+
+        // ---------- Stream health indicator ----------
+        function setHealth(level) {
+            const dot = document.getElementById('p-health');
+            dot.classList.remove('warn', 'bad');
+            if (level === 'warn') dot.classList.add('warn');
+            if (level === 'bad') dot.classList.add('bad');
+        }
+
+        function startHealthCheck() {
+            clearInterval(healthCheckTimer);
+            lastTimeUpdateAt = Date.now();
+            healthCheckTimer = setInterval(() => {
+                if (video.paused) { setHealth('good'); return; }
+                const stalledFor = Date.now() - lastTimeUpdateAt;
+                if (stalledFor > 8000) setHealth('bad');
+                else if (stalledFor > 3000) setHealth('warn');
+                else setHealth('good');
+            }, 1000);
+        }
+        video.addEventListener('timeupdate', () => { lastTimeUpdateAt = Date.now(); });
+
+        // ========== PLAY STREAM ==========
+
+        function playStream(url, name, group, logo) {
+            if(!url || url === '#') {
+                showToast('Stream URL not available', 'alert-triangle');
+                return;
+            }
+
+            const channelMeta = { name, url, group, logo: logo || '' };
+            currentPlaying = channelMeta;
+            
+            if (hls) { hls.destroy(); hls = null; }
+            
+            const overlay = document.getElementById('player-overlay');
+            overlay.style.display = 'flex';
+            requestAnimationFrame(() => overlay.classList.add('visible'));
+            document.getElementById('video-loader').style.display = 'flex';
+            video.style.display = 'block';
+            document.getElementById('video-controls').style.display = 'flex';
+            document.getElementById('p-name-txt').innerText = name;
+            document.getElementById('p-fav-btn').classList.toggle('active', !!favorites[name]);
+            setHealth('good');
+
+            showLogoLoader(logo, name);
+            
+            document.getElementById('current-quality-badge').textContent = 'Auto';
+            document.getElementById('current-quality-badge').className = 'current-quality';
+            currentQuality = -1;
+
+            // Re-apply whatever aspect preset the user last picked
+            const preset = ASPECT_PRESETS.find(p => p.id === currentAspect) || ASPECT_PRESETS[0];
+            applyAspect(preset);
+
+            const streamUrl = url;
+            
+            if (Hls.isSupported()) {
+                hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true,
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 600,
+                    enableWebVTT: true,
+                    manifestLoadingTimeOut: 8000,
+                    manifestLoadingMaxRetry: 2,
+                    levelLoadingTimeOut: 8000,
+                });
+                
+                hls.loadSource(streamUrl);
+                hls.attachMedia(video);
+
+                document.getElementById('logo-loader-sub').innerText = 'Loading manifest...';
+                
+                hls.on(Hls.Events.MANIFEST_LOADED, () => {
+                    document.getElementById('logo-loader-sub').innerText = 'Starting playback...';
+                });
+
+                hls.on(Hls.Events.MANIFEST_PARSED, () => { 
+                    video.play().catch(e => console.log("autoplay blocked:", e));
+                    hls.currentLevel = -1;
+                    updateQualityBadge(-1);
+                    document.getElementById('video-loader').style.display = 'none';
+                });
+                
+                hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+                    updateQualityBadge(currentQuality === -1 ? -1 : data.level);
+                    if (document.getElementById('settings-panel').classList.contains('show') && activeSettingsTab === 'quality') {
+                        switchSettingsTab('quality');
+                    }
+                });
+                
+                hls.on(Hls.Events.ERROR, (evt, data) => {
+                    console.error("HLS Error:", data);
+                    if (data.fatal) {
+                        document.getElementById('video-loader').style.display = 'none';
+                        document.getElementById('logo-loader-sub').innerText = 'Switching to backup playback...';
+                        video.src = streamUrl;
+                        video.play().catch(e => {
+                            console.error("Native playback failed:", e);
+                            hideLogoLoader();
+                            showToast('Stream failed to load — try again', 'alert-triangle');
+                            setHealth('bad');
+                        });
+                    } else {
+                        setHealth('warn');
+                    }
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = streamUrl;
+                video.play().catch(e => console.log("play err:", e));
+                document.getElementById('video-loader').style.display = 'none';
+            } else {
+                video.src = streamUrl;
+                video.play().catch(e => {
+                    console.error("Playback failed:", e);
+                    document.getElementById('video-loader').style.display = 'none';
+                    hideLogoLoader();
+                    showToast('This channel cannot be played here', 'alert-triangle');
+                });
+                document.getElementById('video-loader').style.display = 'none';
+            }
+
+            document.getElementById('s-title').innerHTML = `<i data-lucide="sparkles" class="sparkle-red"></i> Similar in ${group}`;
+            renderGrid(allChannels.filter(c => c.group === group && c.name !== name), 'suggestion-grid', true);
+            lucide.createIcons();
+            
+            const scrollDiv = document.querySelector('.player-content-scroll');
+            if(scrollDiv) scrollDiv.scrollTo(0,0);
+            showControls();
+            startHealthCheck();
+
+            pushRecent(channelMeta);
+        }
+
+        const progContainer = document.getElementById('p-container');
+        if(progContainer) {
+            progContainer.addEventListener('click', function(e) {
+                if (video.duration && isFinite(video.duration)) {
+                    const rect = this.getBoundingClientRect();
+                    const offsetX = e.clientX - rect.left;
+                    const percent = offsetX / rect.width;
+                    video.currentTime = percent * video.duration;
+                }
+            });
+        }
+
+        video.addEventListener('timeupdate', () => {
+            const pBar = document.getElementById('p-bar');
+            const timeDisplay = document.getElementById('time-display');
+            if (video.duration && isFinite(video.duration) && video.duration > 0) {
+                const progress = (video.currentTime / video.duration) * 100;
+                pBar.style.width = Math.min(progress, 100) + '%';
+                timeDisplay.innerText = formatTime(video.currentTime) + " / " + formatTime(video.duration);
+            } else { 
+                if(timeDisplay) timeDisplay.innerText = "LIVE"; 
+                if(pBar) pBar.style.width = '100%'; 
+            }
+        });
+
+        function formatTime(s) { 
+            if (!s || !isFinite(s)) return "00:00";
+            let m = Math.floor(s / 60); 
+            let sec = Math.floor(s % 60); 
+            return (m < 10 ? '0'+m : m) + ":" + (sec < 10 ? '0'+sec : sec); 
+        }
+
+        video.onplaying = () => { 
+            const loaderDiv = document.getElementById('video-loader');
+            if(loaderDiv) loaderDiv.style.display = 'none'; 
+            hideLogoLoader();
+            setHealth('good');
+            const centerIcon = document.getElementById('center-play-icon');
+            const playBtnIcon = document.getElementById('play-btn');
+            if(centerIcon) centerIcon.setAttribute('data-lucide', 'pause');
+            if(playBtnIcon) playBtnIcon.setAttribute('data-lucide', 'pause');
+            lucide.createIcons(); 
+        };
+
+        video.addEventListener('waiting', () => { setHealth('warn'); });
+        video.addEventListener('canplay', () => { setHealth('good'); });
+
+        function togglePlay() { 
+            if(video.paused) { 
+                video.play().catch(e => console.log("play err"));
+            } else { 
+                video.pause(); 
+            }
+            const icon = video.paused ? 'play' : 'pause'; 
+            const playBtn = document.getElementById('play-btn');
+            const centerBtn = document.getElementById('center-play-icon');
+            if(playBtn) playBtn.setAttribute('data-lucide', icon);
+            if(centerBtn) centerBtn.setAttribute('data-lucide', icon);
+            lucide.createIcons();
+            const cBtnWrap = document.getElementById('center-btn');
+            cBtnWrap.classList.remove('tapped');
+            requestAnimationFrame(() => cBtnWrap.classList.add('tapped'));
+        }
+
+        function toggleMute() { 
+            video.muted = !video.muted; 
+            const muteBtn = document.getElementById('mute-btn');
+            if(muteBtn) muteBtn.setAttribute('data-lucide', video.muted ? 'volume-x' : 'volume-2'); 
+            lucide.createIcons();
+            document.getElementById('vol-slider').value = video.muted ? 0 : (video.volume * 100);
+        }
+
+        async function togglePiP() {
+            try {
+                if (document.pictureInPictureElement) { await document.exitPictureInPicture(); }
+                else { await video.requestPictureInPicture(); }
+            } catch (e) { showToast('Picture-in-picture not supported', 'alert-triangle'); }
+        }
+
+        function closePlayer() { 
+            if(video) { video.pause(); video.src = ''; video.load(); }
+            if(hls) { hls.destroy(); hls = null; }
+            hideLogoLoader();
+            clearInterval(healthCheckTimer);
+            const overlay = document.getElementById('player-overlay');
+            overlay.classList.remove('visible');
+            setTimeout(() => { overlay.style.display = 'none'; }, 300);
+            closeSettingsPanel();
+            document.getElementById('vol-pop').classList.remove('show');
+            vWrap.classList.remove('maximized');
+        }
+
+        function handleSearch(inputEl) { 
+            const query = inputEl.value.trim().toLowerCase();
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            if (query === '') {
+                if (allChannels.length > 0) {
+                    renderGrid(allChannels, 'channel-grid');
+                }
+            } else {
+                if (allChannels.length > 0) {
+                    document.getElementById('cat-nav-bar').style.display = 'block';
+                    renderGrid(allChannels.filter(c => c.name.toLowerCase().includes(query)), 'channel-grid'); 
+                }
+            }
+        }
+
+        function toggleTheme() { 
+            document.body.classList.toggle('light-mode'); 
+            const icon = document.getElementById('theme-icon'); 
+            if(icon) icon.setAttribute('data-lucide', document.body.classList.contains('light-mode') ? 'sun' : 'moon'); 
+            lucide.createIcons(); 
+        }
+
+        window.addEventListener('keydown', (e) => { 
+            if (document.getElementById('player-overlay').style.display === 'flex') { 
+                if (e.key.toLowerCase() === 'f') toggleMaximize(); 
+                if (e.code === 'Space') { 
+                    e.preventDefault(); 
+                    togglePlay(); 
+                } 
+                if (e.key === 'Escape') {
+                    if (document.getElementById('settings-panel').classList.contains('show')) closeSettingsPanel();
+                    else closePlayer();
+                }
+                if (e.key === 's' || e.key === 'S') openSettingsPanel();
+                if (e.key === 'r' || e.key === 'R') retryCurrentStream();
+            }
+            if (e.key === 'Escape' && document.getElementById('legend-overlay').style.display === 'flex') closeLegend();
+        });
+
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+    </script>
+</body>
+</html>
